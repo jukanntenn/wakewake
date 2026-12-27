@@ -141,7 +141,14 @@
       "tabDocker": "Docker",
       "composeTitle": "Docker Compose",
       "composeRecommended": "Recomendado",
-      "runTitle": "Comando único"
+      "runTitle": "Comando único",
+      "tabFnos": "fnOS",
+      "fnosStep1": "Baixe o pacote .fpk abaixo e instale-o no App Center do fnOS por “Instalação manual”, ou procure por WakeWake Agent quando estiver listado.",
+      "fnosDownload": "GitHub Releases",
+      "fnosStep2": "No assistente de instalação do app, cole os dois valores desta aba.",
+      "fnosStep3": "Inicie o app — esta página fica verde assim que o agente conectar.",
+      "fnosServerUrl": "URL do servidor",
+      "fnosPairingCode": "Código de pareamento"
     },
     "online": {
       "title": "Agente conectado",

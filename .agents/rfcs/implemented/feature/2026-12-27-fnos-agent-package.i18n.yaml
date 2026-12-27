@@ -1,0 +1,7 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob
+# hash of each side as of the last confirmed-consistent state. Both
+# languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   hdsh pairing record .agents/rfcs/implemented/feature/2026-12-27-fnos-agent-package.md
+2026-12-27-fnos-agent-package.md: 8634c326e5472db5b82f494c1d14f12ea0312d8d
+2026-12-27-fnos-agent-package.zh.md: 8fd42c281a091251bf8e8dc8eb7bf9a01a5af986

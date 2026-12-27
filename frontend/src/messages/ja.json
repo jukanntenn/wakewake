@@ -141,7 +141,14 @@
       "tabDocker": "Docker",
       "composeTitle": "Docker Compose",
       "composeRecommended": "推奨",
-      "runTitle": "ワンライナー"
+      "runTitle": "ワンライナー",
+      "tabFnos": "fnOS",
+      "fnosStep1": "下記 GitHub Releases から .fpk パッケージをダウンロードし、fnOS アプリセンターの「手動インストール」からインストールします。公開後は WakeWake Agent を検索しても見つかります。",
+      "fnosDownload": "GitHub Releases",
+      "fnosStep2": "アプリのインストールウィザードで、このタブの 2 つの値を貼り付けます。",
+      "fnosStep3": "アプリを起動します。エージェントが接続すると、このページは自動的に接続済みになります。",
+      "fnosServerUrl": "サーバー URL",
+      "fnosPairingCode": "ペアリングコード"
     },
     "online": {
       "title": "エージェントが接続されました",

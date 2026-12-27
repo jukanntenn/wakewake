@@ -1,0 +1,29 @@
+#!/bin/bash
+# Docker 型应用：启停由应用中心执行 compose 管理，这里只做前置检查与状态查询。
+. "$(dirname "$0")/common"
+
+case "$1" in
+start)
+    # 配对信息缺失时给出可操作的失败原因，而不是让容器起来后反复连不上。
+    if [ ! -s "${ENV_FILE}" ]; then
+        fail "尚未配置配对信息：请在应用设置中填写服务器地址（Server URL）与配对码（Pairing code），两个值在 WakeWake 网页「Agent」页的 fnOS 标签中。"
+    fi
+    exit 0
+    ;;
+stop)
+    exit 0
+    ;;
+status)
+    if is_running; then
+        exit 0
+    fi
+    exit 3
+    ;;
+log)
+    docker logs --tail "${2:-200}" "${CONTAINER}" 2>&1
+    ;;
+*)
+    echo "Unknown command: $1" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+    ;;
+esac

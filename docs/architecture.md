@@ -18,6 +18,7 @@ wakewake ships a wake-on-LAN service: a Rust backend (axum + sqlx + tokio) with 
 | `backend/crates/seed` | Load-test seeding | Rust crate `seed` |
 | `frontend/` | Web UI (static export) | served static site |
 | `docker/` `devops/` | Image build; dev environment and deploys | `docker/build.py`, `dev.py`, ansible |
+| `fnos/` | fnOS App Center package for the agent and its build script | `fnos/build-fpk.sh`, the `.fpk` Release asset |
 | `.agents/rfcs/` `.agents/skills/` | Decision records; agent workflows | hdsh gates and skills |
 
 ## Where new behavior goes

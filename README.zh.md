@@ -160,6 +160,8 @@ docker run -d --name wakewake-agent --network host --restart unless-stopped \
   jukanntenn/wakewake-agent:latest
 ```
 
+飞牛 fnOS NAS 用户可改从应用中心安装：`.fpk` 包随每个正式版 GitHub Release 发布，安装向导要填的两个值在 agents 页的 **fnOS** 标签中（见 [devops/fnos-app.zh.md](devops/fnos-app.zh.md)）。
+
 完整指南（配置文件 / 环境变量 / CLI 参数 / 内网自签 TLS 的 `tls.ca_cert`）见 [`backend/crates/agent/README.zh.md`](backend/crates/agent/README.zh.md)。
 
 ## 项目结构
@@ -175,6 +177,7 @@ backend/
 frontend/       Next.js 16 app (static export)
 e2e/            Playwright (chromium; separate workspace)
 docker/         multi-arch Dockerfiles + build.py + compose
+fnos/           fnOS App Center package for the agent (.fpk) + build script
 devops/         dev.py + dev-compose.yml (postgres + mailpit) + ansible/
 specs/          design specs (indexed by specs/README.md)
 .github/        CI workflows (lint / test / build / nightly e2e)

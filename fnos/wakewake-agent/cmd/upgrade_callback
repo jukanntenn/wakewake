@@ -1,0 +1,6 @@
+#!/bin/bash
+# 升级完成后：向导（wizard/upgrade）若重新收集了值则刷新 env_file，否则保留现有配置。
+. "$(dirname "$0")/common"
+
+write_agent_env
+exit 0

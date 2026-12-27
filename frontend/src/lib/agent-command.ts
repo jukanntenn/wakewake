@@ -4,6 +4,8 @@
 
 const INSTALL_SCRIPT_URL = 'https://raw.githubusercontent.com/jukanntenn/wakewake/main/install.sh'
 const DOCKER_IMAGE = 'jukanntenn/wakewake-agent:latest'
+/** fnOS 应用包（.fpk）随 GitHub Release 发布（release.yml），agents 页 fnOS 标签链接到此。 */
+export const AGENT_RELEASES_URL = 'https://github.com/jukanntenn/wakewake/releases'
 
 /** Linux 一行安装：install.sh 检测平台 → 下载 Release 资产 → sha256 校验 → 装 → 前台启动。 */
 export function buildAgentInstallCommand(serverUrl: string, pairingCode: string): string {

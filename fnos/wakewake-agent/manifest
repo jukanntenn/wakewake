@@ -1,0 +1,15 @@
+appname=wakewake-agent
+version=@WAKEMAKE_VERSION@
+display_name=WakeWake Agent
+desc=WakeWake 局域网唤醒（WoL）Agent：常驻在飞牛 NAS 上，接收你自己部署的 WakeWake 服务器下发的唤醒指令，并向局域网发送魔术包唤醒电脑等设备。<br>不开放任何端口，Agent 只主动连接你配置的服务器；配对信息在 WakeWake 网页的 Agent 页获取。<br>开源（AGPL-3.0）：https://github.com/jukanntenn/wakewake
+maintainer=jukanntenn
+maintainer_url=https://github.com/jukanntenn/wakewake
+distributor=jukanntenn
+distributor_url=https://github.com/jukanntenn/wakewake
+source=thirdparty
+platform=all
+os_min_version=1.2.0
+ctl_stop=true
+checkport=false
+disable_authorization_path=true
+changelog=@WAKEMAKE_VERSION@：与 GitHub Release 同步发布，更新说明见 https://github.com/jukanntenn/wakewake/releases

@@ -1,0 +1,7 @@
+#!/bin/bash
+# 应用设置变更后（wizard/config）：刷新 env_file。容器需重启才会读取新值——
+# 在应用中心停止再启动即可。
+. "$(dirname "$0")/common"
+
+write_agent_env
+exit 0

@@ -2,9 +2,10 @@
 
 // Agents 页三态（specs/frontend/agent-onboarding.md）：pending 引导 / online 完成 / offline 修复。
 // 启动命令由 lib/agent-command.ts 模板槽生成（--server 取当前站点 origin）；
+// fnOS 标签展示安装向导要粘贴的两个值（server_url + 配对码）而非命令；
 // 状态由 useDefaultAgent() 5s 轮询驱动自动切换，无新增后端端点。
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -12,6 +13,7 @@ import { Check, Cloud, Copy, Home, Monitor, RefreshCw } from 'lucide-react'
 import { useDefaultAgent, useRotatePairingCode } from '@/hooks/useAgents'
 import { copyText } from '@/lib/clipboard'
 import {
+  AGENT_RELEASES_URL,
   buildAgentComposeYaml,
   buildAgentDockerCommand,
   buildAgentInstallCommand,
@@ -23,14 +25,21 @@ import { StatusIndicator } from '@/components/ui/status-indicator'
 import { cn } from '@/lib/utils'
 
 type LinkState = 'linked' | 'missing' | 'broken'
-type CommandTab = 'linux' | 'docker'
+type CommandTab = 'linux' | 'docker' | 'fnos'
+type TabLabelKey = 'guide.tabLinux' | 'guide.tabDocker' | 'guide.tabFnos'
 
-const COMMAND_TABS: ReadonlyArray<{
-  id: CommandTab
-  labelKey: 'guide.tabLinux' | 'guide.tabDocker'
-}> = [
+/** 终端卡三个标签的载荷：Linux/Docker 是命令，fnOS 是向导要粘贴的两个值。 */
+interface CommandSet {
+  linux: string
+  dockerRun: string
+  dockerCompose: string
+  fnos: { serverUrl: string; pairingCode: string }
+}
+
+const COMMAND_TABS: ReadonlyArray<{ id: CommandTab; labelKey: TabLabelKey }> = [
   { id: 'linux', labelKey: 'guide.tabLinux' },
   { id: 'docker', labelKey: 'guide.tabDocker' },
+  { id: 'fnos', labelKey: 'guide.tabFnos' },
 ]
 
 const subscribeNoop = () => () => {}
@@ -45,6 +54,24 @@ function useSiteOrigin() {
   )
 }
 
+/** 复制成功的勾选态：置真 2s 后自动复位，各复制块各自一份。 */
+function useTransientFlag(timeoutMs = 2000): [boolean, () => void] {
+  const [on, setOn] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
+  const trigger = () => {
+    setOn(true)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOn(false), timeoutMs)
+  }
+  return [on, trigger]
+}
+
 export default function AgentsPage() {
   const t = useTranslations('agent')
   const ta = useTranslations('agents')
@@ -52,30 +79,12 @@ export default function AgentsPage() {
   const rotateMut = useRotatePairingCode()
   const origin = useSiteOrigin()
   const [cmdTab, setCmdTab] = useState<CommandTab>('linux')
-  const [cmdCopied, setCmdCopied] = useState(false)
-  const [composeCopied, setComposeCopied] = useState(false)
-  const [codeCopied, setCodeCopied] = useState(false)
+  const [cmdCopied, flashCmd] = useTransientFlag()
+  const [composeCopied, flashCompose] = useTransientFlag()
+  const [codeCopied, flashCode] = useTransientFlag()
   // rotate 两段式 armed 态（§11.B.6）：第一次点击 armed，3s 内再点执行，超时/移出恢复。
   const [armed, setArmed] = useState(false)
   const [rotateTimer, setRotateTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    if (!cmdCopied) return
-    const id = setTimeout(() => setCmdCopied(false), 2000)
-    return () => clearTimeout(id)
-  }, [cmdCopied])
-
-  useEffect(() => {
-    if (!codeCopied) return
-    const id = setTimeout(() => setCodeCopied(false), 2000)
-    return () => clearTimeout(id)
-  }, [codeCopied])
-
-  useEffect(() => {
-    if (!composeCopied) return
-    const id = setTimeout(() => setComposeCopied(false), 2000)
-    return () => clearTimeout(id)
-  }, [composeCopied])
 
   useEffect(() => {
     return () => {
@@ -125,19 +134,24 @@ export default function AgentsPage() {
 
   const onCopyCommand = async () => {
     if (!commands) return
-    const text = cmdTab === 'linux' ? commands.linux : commands.dockerRun
-    if (await copyWithToast(text)) setCmdCopied(true)
+    // fnOS 标签没有整条命令可复制：两个值各自有复制按钮。
+    const text =
+      cmdTab === 'linux' ? commands.linux : cmdTab === 'docker' ? commands.dockerRun : null
+    if (text && (await copyWithToast(text))) flashCmd()
   }
 
   const onCopyCompose = async () => {
     if (!commands) return
-    if (await copyWithToast(commands.dockerCompose)) setComposeCopied(true)
+    if (await copyWithToast(commands.dockerCompose)) flashCompose()
   }
+
+  // fnOS 标签的两个值：复制 + toast，勾选态由 CommandCard 自己闪。
+  const onCopyFnosValue = (text: string) => copyWithToast(text)
 
   const onCopyCode = async () => {
     if (!agent?.pairing_code) return
     if (await copyText(agent.pairing_code)) {
-      setCodeCopied(true)
+      flashCode()
       toast.success(t('copied'))
     } else {
       toast.error(t('copyFailed'))
@@ -157,12 +171,13 @@ export default function AgentsPage() {
 
   // 脱敏码含 ****（后端 mask_code），不可用于实际连接；rotate 是取回完整码的唯一途径。
   const isMasked = agent.pairing_code.includes('****')
-  const commands =
+  const commands: CommandSet | null =
     !isMasked && origin
       ? {
           linux: buildAgentInstallCommand(origin, agent.pairing_code),
           dockerRun: buildAgentDockerCommand(origin, agent.pairing_code),
           dockerCompose: buildAgentComposeYaml(origin, agent.pairing_code),
+          fnos: { serverUrl: origin, pairingCode: agent.pairing_code },
         }
       : null
 
@@ -214,6 +229,7 @@ export default function AgentsPage() {
               composeCopied={composeCopied}
               onCopyCommand={onCopyCommand}
               onCopyCompose={onCopyCompose}
+              onCopyFnosValue={onCopyFnosValue}
               copyLabel={t('guide.copyCommand')}
               tabs={COMMAND_TABS}
               activeTab={cmdTab}
@@ -236,6 +252,7 @@ export default function AgentsPage() {
               composeCopied={composeCopied}
               onCopyCommand={onCopyCommand}
               onCopyCompose={onCopyCompose}
+              onCopyFnosValue={onCopyFnosValue}
               copyLabel={t('guide.copyCommand')}
               tabs={COMMAND_TABS}
               activeTab={cmdTab}
@@ -447,23 +464,30 @@ function CommandCard({
   composeCopied,
   onCopyCommand,
   onCopyCompose,
+  onCopyFnosValue,
   copyLabel,
   tabs,
   activeTab,
   onTabChange,
   t,
 }: {
-  commands: { linux: string; dockerRun: string; dockerCompose: string } | null
+  commands: CommandSet | null
   commandCopied: boolean
   composeCopied: boolean
   onCopyCommand: () => void
   onCopyCompose: () => void
+  onCopyFnosValue: (text: string) => Promise<boolean>
   copyLabel: string
-  tabs: ReadonlyArray<{ id: CommandTab; labelKey: 'guide.tabLinux' | 'guide.tabDocker' }>
+  tabs: ReadonlyArray<{ id: CommandTab; labelKey: TabLabelKey }>
   activeTab: CommandTab
   onTabChange: (id: CommandTab) => void
   t: ReturnType<typeof useTranslations>
 }) {
+  const [fnosUrlCopied, flashFnosUrl] = useTransientFlag()
+  const [fnosCodeCopied, flashFnosCode] = useTransientFlag()
+  const copyFnos = async (text: string | undefined, flash: () => void) => {
+    if (text && (await onCopyFnosValue(text))) flash()
+  }
   return (
     <div className="border-hairline bg-surface-2 overflow-hidden rounded-lg border">
       <div className="border-hairline flex items-center justify-between gap-2 border-b px-4 py-2">
@@ -487,7 +511,7 @@ function CommandCard({
             </button>
           ))}
         </div>
-        {/* Docker 的复制按钮在各子块头内(两块各自复制);Linux 保持顶部单按钮。 */}
+        {/* Docker 的复制按钮在各子块头内(两块各自复制);Linux 保持顶部单按钮;fnOS 每个值各一枚。 */}
         {activeTab === 'linux' && (
           <Button variant="secondary" size="sm" onClick={onCopyCommand} disabled={!commands}>
             {commandCopied ? (
@@ -501,6 +525,18 @@ function CommandCard({
       </div>
       {activeTab === 'linux' ? (
         <CommandPre text={commands?.linux ?? null} prompt />
+      ) : activeTab === 'fnos' ? (
+        <FnosPanel
+          serverUrl={commands?.fnos.serverUrl}
+          pairingCode={commands?.fnos.pairingCode}
+          urlCopied={fnosUrlCopied}
+          codeCopied={fnosCodeCopied}
+          onCopy={copyFnos}
+          flashUrl={flashFnosUrl}
+          flashCode={flashFnosCode}
+          copyLabel={t('copy')}
+          t={t}
+        />
       ) : (
         <>
           <BlockHeader
@@ -524,6 +560,94 @@ function CommandCard({
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+/** fnOS 标签：三步说明 + 安装向导要粘贴的两个值（各带复制按钮）。 */
+function FnosPanel({
+  serverUrl,
+  pairingCode,
+  urlCopied,
+  codeCopied,
+  onCopy,
+  flashUrl,
+  flashCode,
+  copyLabel,
+  t,
+}: {
+  serverUrl: string | undefined
+  pairingCode: string | undefined
+  urlCopied: boolean
+  codeCopied: boolean
+  onCopy: (text: string | undefined, flash: () => void) => void
+  flashUrl: () => void
+  flashCode: () => void
+  copyLabel: string
+  t: ReturnType<typeof useTranslations>
+}) {
+  return (
+    <div className="space-y-4 p-4 text-sm">
+      <ol className="text-ink-muted list-decimal space-y-1.5 pl-5 leading-relaxed">
+        <li>
+          {t('guide.fnosStep1')}{' '}
+          <a
+            href={AGENT_RELEASES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ink hover:text-ink-muted font-medium underline underline-offset-2"
+          >
+            {t('guide.fnosDownload')}
+          </a>
+        </li>
+        <li>{t('guide.fnosStep2')}</li>
+        <li>{t('guide.fnosStep3')}</li>
+      </ol>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FnosValue
+          label={t('guide.fnosServerUrl')}
+          value={serverUrl}
+          copied={urlCopied}
+          onCopy={() => onCopy(serverUrl, flashUrl)}
+          copyLabel={copyLabel}
+        />
+        <FnosValue
+          label={t('guide.fnosPairingCode')}
+          value={pairingCode}
+          copied={codeCopied}
+          onCopy={() => onCopy(pairingCode, flashCode)}
+          copyLabel={copyLabel}
+        />
+      </div>
+    </div>
+  )
+}
+
+function FnosValue({
+  label,
+  value,
+  copied,
+  onCopy,
+  copyLabel,
+}: {
+  label: string
+  value: string | undefined
+  copied: boolean
+  onCopy: () => void
+  copyLabel: string
+}) {
+  return (
+    <div className="border-hairline bg-surface-1 rounded-md border">
+      <div className="border-hairline flex items-center justify-between gap-2 border-b px-3 py-2">
+        <span className="text-ink-muted font-mono text-xs">{label}</span>
+        <Button variant="secondary" size="sm" onClick={onCopy} disabled={!value}>
+          {copied ? <Check className="text-success h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copyLabel}
+        </Button>
+      </div>
+      <code className="text-ink block overflow-x-auto px-3 py-2 font-mono text-xs">
+        {value ?? '…'}
+      </code>
     </div>
   )
 }

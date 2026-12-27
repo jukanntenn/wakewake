@@ -152,6 +152,31 @@ describe('AgentStatus (agents page) — copy & rotate', () => {
     ).toBeInTheDocument()
   })
 
+  it('pending: fnOS tab shows the two wizard values instead of a command', async () => {
+    const { default: AgentsPage } = await import('./page')
+    renderWithProviders(<AgentsPage />)
+    await vi.waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'fnOS' })).toBeInTheDocument()
+    })
+    await userEvent.click(screen.getByRole('tab', { name: 'fnOS' }))
+    // 安装向导的两个值：server_url = 当前站点 origin，配对码原样（都在 <code> 里）
+    expect(screen.getByText('Server URL')).toBeInTheDocument()
+    expect(screen.getByText('Pairing code')).toBeInTheDocument()
+    expect(screen.getByText(window.location.origin).tagName).toBe('CODE')
+    // 配对码出现两处 <code>：fnOS 面板的值 + 高级折叠里的配对码
+    expect(screen.getAllByText('a1b2c3d4e5f60718', { selector: 'code' })).toHaveLength(2)
+    // fnOS 标签下不再渲染命令行（Linux / Docker）
+    expect(screen.queryByText(/install\.sh \| sh -s --/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/docker run -d/)).not.toBeInTheDocument()
+    // 每个 fnOS 值各有一枚复制按钮：命令卡在高级折叠之前 → 第一个 Copy 复制 server_url
+    const copyButtons = screen.getAllByRole('button', { name: 'Copy' })
+    expect(copyButtons).toHaveLength(3)
+    await userEvent.click(copyButtons[0])
+    expect(mockCopyText).toHaveBeenCalledWith(window.location.origin)
+    await userEvent.click(copyButtons[1])
+    expect(mockCopyText).toHaveBeenCalledWith('a1b2c3d4e5f60718')
+  })
+
   it('online: collapsed summary with devices CTA', async () => {
     agentState.data = { ...agentState.data, status: 'online' }
     try {

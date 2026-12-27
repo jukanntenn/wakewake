@@ -1,0 +1,33 @@
+[
+  {
+    "stepTitle": "WakeWake Agent 设置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "修改后保存，再在应用中心停止并启动应用，新配置才会生效。留空则保留现有值。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_server_url",
+        "label": "服务器地址 Server URL",
+        "rules": [
+          {
+            "pattern": "^$|^https?://",
+            "message": "地址必须以 http:// 或 https:// 开头"
+          }
+        ]
+      },
+      {
+        "type": "password",
+        "field": "wizard_pairing_code",
+        "label": "配对码 Pairing code",
+        "rules": [
+          {
+            "pattern": "^$|^[A-Za-z0-9_-]{8,64}$",
+            "message": "配对码格式不正确，请从 WakeWake 网页重新复制"
+          }
+        ]
+      }
+    ]
+  }
+]

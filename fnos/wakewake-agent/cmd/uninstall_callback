@@ -1,0 +1,7 @@
+#!/bin/bash
+# 卸载完成后：删除含配对码的 env_file。key.pem 所在的 var 目录由 fnOS 按惯例保留
+# （脱离配对码后无用），不在这里清理。
+. "$(dirname "$0")/common"
+
+rm -f "${ENV_FILE}"
+exit 0

@@ -1,0 +1,41 @@
+[
+  {
+    "stepTitle": "配对 WakeWake Agent",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "两个值在 WakeWake 网页「Agent」页的 fnOS 标签中获取：Server URL 与配对码。Agent 必须与被唤醒的设备在同一路由器下。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_server_url",
+        "label": "服务器地址 Server URL",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入服务器地址，例如 https://wakewake.example.com"
+          },
+          {
+            "pattern": "^https?://",
+            "message": "地址必须以 http:// 或 https:// 开头"
+          }
+        ]
+      },
+      {
+        "type": "password",
+        "field": "wizard_pairing_code",
+        "label": "配对码 Pairing code",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入配对码"
+          },
+          {
+            "pattern": "^[A-Za-z0-9_-]{8,64}$",
+            "message": "配对码格式不正确，请从 WakeWake 网页重新复制"
+          }
+        ]
+      }
+    ]
+  }
+]

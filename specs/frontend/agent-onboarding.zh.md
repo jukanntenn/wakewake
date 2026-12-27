@@ -11,7 +11,7 @@
   - pending → 阻断添加，引导至 Agent 页；
   - offline → 放行添加，信息条告知"保存后待 Agent 上线自动同步"（与 `projection_status` 状态机一致）。
 - **MAC 加密依赖安全上下文**（Web Crypto 在非 HTTPS、非 localhost 下不可用，见 `lib/crypto.ts`）。`window.isSecureContext` 为假时阻断添加并解释原因。
-- **Agent 页命令模板槽**：启动命令由 `lib/agent-command.ts` 的三个生成器产出（`buildAgentInstallCommand` 一行安装 / `buildAgentDockerCommand` docker run 一键启动 / `buildAgentComposeYaml` docker compose，后者与 docker run 逐字段等价、末行以注释附带 `docker compose up -d`），`--server` 取 `window.location.origin`，配对码由调用方传入，终端卡头部 Linux / Docker 双 tab 切换（分发机制见 [`backend/agent-distribution.zh.md`](../backend/agent-distribution.zh.md)）。Docker tab 内为上下双块：compose（带「推荐」chip，独立复制整份 YAML）+ 一键启动（独立复制 run 命令）。命令与 README 实际渠道一字不差，不虚构。
+- **Agent 页命令模板槽**：启动命令由 `lib/agent-command.ts` 的三个生成器产出（`buildAgentInstallCommand` 一行安装 / `buildAgentDockerCommand` docker run 一键启动 / `buildAgentComposeYaml` docker compose，后者与 docker run 逐字段等价、末行以注释附带 `docker compose up -d`），`--server` 取 `window.location.origin`，配对码由调用方传入，终端卡头部 Linux / Docker / fnOS 三 tab 切换（分发机制见 [`backend/agent-distribution.zh.md`](../backend/agent-distribution.zh.md)）。fnOS tab 没有命令：展示 fnOS 包安装向导要填的服务器地址与配对码，各带复制按钮，上方是链接 GitHub Releases 的三步说明；各复制块的勾选态共用一个 `useTransientFlag` hook。Docker tab 内为上下双块：compose（带「推荐」chip，独立复制整份 YAML）+ 一键启动（独立复制 run 命令）。命令与 README 实际渠道一字不差，不虚构。
 
 ## Agent 页（`/agents`）
 

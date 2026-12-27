@@ -5,6 +5,7 @@
 #   x86_64-unknown-linux-musl / aarch64-unknown-linux-musl / armv7-unknown-linux-musleabihf
 # 资产命名 $bin-$target.tar.gz（不含版本号）→ install.sh 用 releases/latest/download/ 稳定直链。
 # 跨目标交叉编译由 action 自动走 cross；danger-insecure-tls 绝不进发布资产（e2e 专用）。
+# 同一 Release 还挂飞牛 fnOS 应用包 wakewake-agent-<ver>.fpk（仅正式版 tag，流程见 devops/fnos-app.md）。
 name: Release agent binaries
 
 on:
@@ -49,3 +50,79 @@ jobs:
           target: ${{ matrix.target }}
           archive: $bin-$target
           checksum: sha256
+
+  # 飞牛 fnOS 应用包（.fpk）：compose 钉同 tag 的 agent 镜像，所以先等 docker-publish.yml
+  # 的 agent-merge 把 jukanntenn/wakewake-agent:<ver> 发出来再打包。fnpack 只接受
+  # x.y.z[-r]，预发布 tag（v0.1.3-rc.1）不产 fpk，只发镜像。签名密钥缺失时产
+  # -unsigned 调试包（应用中心手动安装会提示未验证），不能拿去上架。
+  fpk:
+    name: Build fnOS package (.fpk)
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-fnpack
+        id: fnpack
+        with:
+          developer-key: ${{ secrets.FNOS_DEVELOPER_KEY }}
+          developer-crt: ${{ secrets.FNOS_DEVELOPER_CERT }}
+      - name: Resolve package version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          if ! printf '%s' "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$'; then
+            echo "::notice::${TAG} is a prerelease tag; the fnOS package ships with stable releases only."
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "skip=false" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+      - name: Wait for the agent image tag
+        if: steps.version.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ref="jukanntenn/wakewake-agent:${VERSION}"
+          for _ in $(seq 1 40); do
+            if docker buildx imagetools inspect "${ref}" >/dev/null 2>&1; then
+              echo "${ref} is published"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::${ref} was not published within 20 minutes (docker-publish.yml agent-merge)"
+          exit 1
+      - name: Build package
+        if: steps.version.outputs.skip != 'true'
+        id: build
+        env:
+          FNPACK: ${{ steps.fnpack.outputs.path }}
+          FNOS_DEVELOPER_KEY: ${{ secrets.FNOS_DEVELOPER_KEY }}
+          FNOS_DEVELOPER_CERT: ${{ secrets.FNOS_DEVELOPER_CERT }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${FNOS_DEVELOPER_KEY}" ] && [ -n "${FNOS_DEVELOPER_CERT}" ]; then
+            artifact="$(fnos/build-fpk.sh "${VERSION}")"
+          else
+            echo "::notice::FNOS_DEVELOPER_KEY/FNOS_DEVELOPER_CERT are not set — building an unsigned package (App Center manual install only)."
+            artifact="$(fnos/build-fpk.sh --nosign "${VERSION}")"
+          fi
+          echo "artifact=${artifact}" >> "${GITHUB_OUTPUT}"
+          cat "${artifact}.sha256"
+      - name: Upload to the GitHub Release
+        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ARTIFACT: ${{ steps.build.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          gh release upload "${TAG}" "${ARTIFACT}" "${ARTIFACT}.sha256" --clobber

@@ -1,0 +1,6 @@
+#!/bin/bash
+# 安装完成后：把安装向导收集的值渲染成 compose env_file。
+. "$(dirname "$0")/common"
+
+write_agent_env
+exit 0

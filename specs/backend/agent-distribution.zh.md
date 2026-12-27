@@ -12,6 +12,7 @@
   - `armv7-unknown-linux-musleabihf`（老 Pi / 32 位 ARM NAS；armv6 不支持）
 - **资产命名** `$bin-$target.tar.gz`（**不含版本号**，taiki-e `archive: $bin-$target`）→ `releases/latest/download/<asset>` 是跨版本稳定直链，install.sh 无需 GitHub API 解析 tag。每目标附 `<archive>.sha256`（标准 `sha256sum` 格式）。
 - **Docker 镜像**：`jukanntenn/wakewake-agent`（Docker Hub，与主镜像同仓库模式）。生产镜像 = `docker/agent-prod.Dockerfile`（**单进程 entrypoint**，无 s6/sniffer）——与 E2E 专用 `docker/agent.Dockerfile`（danger feature + 双进程）是两个构建，互不复用。发布走 `docker-publish.yml` 的 agent job（同 tag 触发、原生 arm runner + imagetools 合并）。
+- **fnOS 包**：`fnos/wakewake-agent/` 是官方 fnpack 构建的 Docker 模板 `.fpk`（`platform=all`，无桌面入口，无端口）；`fnos/build-fpk.sh` 渲染 `@WAKEMAKE_VERSION@` 占位符，让 compose 文件把 agent 镜像钉到包版本，`release.yml` 的 `fpk` 任务只随正式版 Release 挂上 `wakewake-agent-<version>.fpk`（fnpack 只接受 `x.y.z[-r]`；预发布只发镜像）。流程见 [devops/fnos-app.zh.md](../../devops/fnos-app.zh.md)。
 - **Windows / macOS**：planned，README 标注。WoL 场景中 Windows 机是被唤醒目标而非 agent 宿主；常开宿主天然是 Linux NAS/Pi/小主机。
 - **版本兼容承诺**：install.sh 永远拉 latest；`protocol` crate 字段只加不删（state snapshot 已有 version 水位），agent 与 server 版本解耦。
 
@@ -63,10 +64,16 @@ UI 配套：`/agents` 高级折叠区新增「开机自启」块（命令 + 「D
 - UI 与 README 的 `docker run` 命令**必须**含 `--network host` + `--restart unless-stopped` + `-v wakewake-agent-data:/data`。
 - Docker Desktop（Mac/Win）host 网络不完整——agent 宿主场景（NAS/Pi/Linux）不涉及，README 不展开。
 
+## fnOS 包：向导值经 env 文件传递
+
+- **形态**：Docker 模板——`config/resource` 声明 `docker-project`，`app/docker/docker-compose.yaml` 是上文 Docker 路径的声明式版本（`network_mode: host`、`restart: unless-stopped`、`WAKEWAKE_HOME=/data`、`${TRIM_PKGVAR}/data:/data`），`config/privilege` 让一切以包用户运行，manifest 不声明端口（`checkport=false`）也没有桌面入口：配置在应用中心的应用设置页完成。
+- **配对值**：向导收集 `wizard_server_url` / `wizard_pairing_code`；`cmd/common` 把它们渲染进 `${TRIM_PKGVAR}/agent.env`（0600），compose 通过 `env_file` 加载——绝不在 compose 里插值 `${wizard_*}`，那没有文档保证，未替换时会得到空的服务器地址。空值绝不覆盖已有文件（升级/配置回调可能在无向导输入时运行）；文件缺失时 `cmd/main start` 以用户可见的消息失败；`uninstall_callback` 删除该文件，`key.pem` 交给 fnOS 的 `var` 保留策略。
+- **版本钉死**：包版本就是 agent 镜像 tag；仓库保留占位符，`fnos/build-fpk.sh` 渲染临时副本，因此商店升级就是一个指向新精确镜像的新包。fnpack 的 `x.y.z[-r]` 格式意味着预发布 tag 只发镜像。
+
 ## UI（agents 页终端卡）
 
 - `lib/agent-command.ts` 两个生成器：`buildAgentInstallCommand`（curl 一行，主 tab）与 `buildAgentDockerCommand`（docker run 一行）；**单条命令单行**（终端卡横向滚动，`$` 前缀按行渲染，续行符会破坏视觉）。`--server` 取 `window.location.origin`，配对码由调用方传入（沿用模板槽机制，页面结构不动，仅终端卡头部加 tab 切换）。
-- tab：`Linux`（默认）/ `Docker`；复制按钮复制当前 tab 命令。pending 引导态与 offline 修复态共用。
+- tab：`Linux`（默认）/ `Docker` / `fnOS`；复制按钮复制当前 tab 的命令或值。pending 引导态与 offline 修复态共用。`fnOS` tab 没有命令：展示包的安装向导要填的服务器地址与配对码，各带复制按钮，旁边是链接 GitHub Releases 的三步说明（见[前端 spec](../frontend/agent-onboarding.zh.md)）。
 
 ## 验收
 
@@ -74,4 +81,5 @@ UI 配套：`/agents` 高级折叠区新增「开机自启」块（命令 + 「D
 - `install.sh`：`sh -n` 语法检查 + shellcheck clean；哈希不匹配/平台不支持/缺参数路径有明确报错文案。
 - CI：`release.yml` 产三目标 tar.gz + .sha256；`docker-publish.yml` agent job 产 `jukanntenn/wakewake-agent` 多架构镜像；两工作流均不携带 `danger-insecure-tls`。
 - 前端：`agent-command.test.ts` 覆盖两个生成器（origin/配对码内嵌、`--network host` 存在）；新 i18n 键 8 locale 全量（en/zh/ja/ko/de/fr/es/pt）；`pnpm lint` + `test:run` + `format:check` 绿。
+- fnOS 包：`fnos/build-fpk.sh --nosign <x.y.z>` 通过 fnpack 1.3.4 自身的校验，并在 fnpack 运行前拒绝预发布版本；`release.yml` 只为正式版 tag 上传包；`actionlint` 干净。
 - 文档：根 README 对（`README.md` / `README.zh.md`）agent 节、agent README（下载/docker/service/ca_cert/平台矩阵）与实际命令一字不差——不虚构未存在的渠道。
