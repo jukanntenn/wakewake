@@ -3,5 +3,5 @@
 # languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   hdsh pairing record specs/frontend/agent-onboarding.md
-agent-onboarding.md: f11a91b32fce182b2487c5eac64ee8c66ad0d428
-agent-onboarding.zh.md: fcdf12a8aa99f54b622eb7d1986a366116bbfc8d
+agent-onboarding.md: e8685dd9071f04518aeb24cacc4fa828a3438483
+agent-onboarding.zh.md: d6e4752ca1916d2d449c975a9a40bb407c332e3d

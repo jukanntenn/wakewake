@@ -18,6 +18,7 @@ wakewake 交付一套网络唤醒（WoL）服务：Rust 后端（axum + sqlx + t
 | `backend/crates/seed` | 压测数据装载 | Rust crate `seed` |
 | `frontend/` | Web 界面（静态导出） | 托管的静态站点 |
 | `docker/` `devops/` | 镜像构建；开发环境与部署 | `docker/build.py`、`dev.py`、ansible |
+| `fnos/` | agent 的飞牛 fnOS 应用中心包及其构建脚本 | `fnos/build-fpk.sh`、`.fpk` Release 产物 |
 | `.agents/rfcs/` `.agents/skills/` | 决策记录；agent 工作流 | hdsh 门禁与 skills |
 
 ## 新行为去哪里

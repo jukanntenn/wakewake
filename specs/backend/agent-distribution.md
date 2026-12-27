@@ -12,6 +12,7 @@ The acquisition, configuration, and persistence path of the agent for non-techni
   - `armv7-unknown-linux-musleabihf` (old Pi / 32-bit ARM NAS; armv6 unsupported)
 - **Asset naming** is `$bin-$target.tar.gz` (**no version in the name**; taiki-e `archive: $bin-$target`) → `releases/latest/download/<asset>` is a cross-version stable link, so install.sh needs no GitHub API tag resolution. Each target ships a `<archive>.sha256` (standard `sha256sum` format).
 - **Docker image**: `jukanntenn/wakewake-agent` (Docker Hub, same repo pattern as the main image). The production image is `docker/agent-prod.Dockerfile` (**single-process entrypoint**, no s6/sniffer) — a separate build from the E2E-only `docker/agent.Dockerfile` (danger feature + dual process); the two are never reused for each other. Publishing goes through the agent job of `docker-publish.yml` (same tag trigger, native arm runner + imagetools merge).
+- **fnOS package**: `fnos/wakewake-agent/` is a Docker-template `.fpk` built by the official fnpack (`platform=all`, no desktop entry, no port); `fnos/build-fpk.sh` renders the `@WAKEMAKE_VERSION@` placeholders so the compose file pins the agent image to the package version, and `release.yml`'s `fpk` job attaches `wakewake-agent-<version>.fpk` to stable Releases only (fnpack accepts `x.y.z[-r]`; prereleases ship images only). Procedure: [devops/fnos-app.md](../../devops/fnos-app.md).
 - **Windows / macOS**: planned, noted in the README. In the WoL scenario a Windows machine is a wake target, not an agent host; always-on hosts are naturally Linux NAS/Pi/mini PCs.
 - **Version compatibility promise**: install.sh always pulls latest; `protocol` crate fields are add-only (the state snapshot already carries a version watermark), so agent and server versions are decoupled.
 
@@ -63,10 +64,16 @@ The root conflict: `danger-insecure-tls` is a compile-time feature (E2E-only; th
 - The `docker run` commands in the UI and the README **must** carry `--network host` + `--restart unless-stopped` + `-v wakewake-agent-data:/data`.
 - Docker Desktop (Mac/Win) host networking is incomplete — irrelevant to agent-host scenarios (NAS/Pi/Linux); the README does not elaborate.
 
+## fnOS package: wizard values through an env file
+
+- **Shape**: the Docker template — `config/resource` declares the `docker-project`, `app/docker/docker-compose.yaml` is the Docker route above made declarative (`network_mode: host`, `restart: unless-stopped`, `WAKEWAKE_HOME=/data`, `${TRIM_PKGVAR}/data:/data`), `config/privilege` runs everything as the package user, and the manifest declares no port (`checkport=false`) and no desktop entry: configuration happens in the App Center's app-settings page.
+- **Pairing values**: the wizards collect `wizard_server_url` / `wizard_pairing_code`; `cmd/common` renders them into `${TRIM_PKGVAR}/agent.env` (0600) and compose loads it through `env_file` — never `${wizard_*}` interpolation inside compose, which is undocumented and would yield an empty server URL when unsubstituted. Empty values never overwrite an existing file (the upgrade and config callbacks may run without wizard input); `cmd/main start` fails with a user-visible message when the file is missing; `uninstall_callback` removes the file and leaves `key.pem` to fnOS's `var` retention.
+- **Version pinning**: the package version is the agent image tag; the repository keeps placeholders and `fnos/build-fpk.sh` renders a temporary copy, so a store upgrade is a new package pointing at a new exact image. fnpack's `x.y.z[-r]` format means prerelease tags publish images only.
+
 ## UI (agents page terminal card)
 
 - The two generators in `lib/agent-command.ts`: `buildAgentInstallCommand` (the curl one-liner, primary tab) and `buildAgentDockerCommand` (the docker run one-liner); **one command, one line** (the terminal card scrolls horizontally, `$` prefixes render per line, and continuation characters would break the visuals). `--server` takes `window.location.origin`; the pairing code is passed in by the caller (reusing the template-slot mechanism; page structure untouched, only a tab switch added to the terminal card header).
-- Tabs: `Linux` (default) / `Docker`; the copy button copies the current tab's command. Shared by the pending guidance state and the offline repair state.
+- Tabs: `Linux` (default) / `Docker` / `fnOS`; the copy buttons copy the active tab's command or value. Shared by the pending guidance state and the offline repair state. The `fnOS` tab carries no command: it shows the server URL and pairing code the package's install wizard asks for, each with its own copy button, beside a three-step note linking GitHub Releases ([frontend spec](../frontend/agent-onboarding.md)).
 
 ## Acceptance
 
@@ -74,4 +81,5 @@ The root conflict: `danger-insecure-tls` is a compile-time feature (E2E-only; th
 - `install.sh`: `sh -n` syntax check + shellcheck clean; hash mismatch / unsupported platform / missing-argument paths have explicit error copy.
 - CI: `release.yml` produces three-target tar.gz + .sha256; the `docker-publish.yml` agent job produces the multi-arch `jukanntenn/wakewake-agent` image; neither workflow carries `danger-insecure-tls`.
 - Frontend: `agent-command.test.ts` covers both generators (origin/pairing-code embedding, `--network host` present); new i18n keys exist in all 8 locales (en/zh/ja/ko/de/fr/es/pt); `pnpm lint` + `test:run` + `format:check` green.
+- fnOS package: `fnos/build-fpk.sh --nosign <x.y.z>` passes fnpack 1.3.4's own verification and rejects a prerelease version before fnpack runs; `release.yml` uploads the package for stable tags only; `actionlint` is clean.
 - Docs: the root README pair (`README.md` / `README.zh.md`) agent sections and the agent README (download/docker/service/ca_cert/platform matrix) match the real commands word for word — no invented channels.

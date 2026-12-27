@@ -160,6 +160,8 @@ docker run -d --name wakewake-agent --network host --restart unless-stopped \
   jukanntenn/wakewake-agent:latest
 ```
 
+On a fnOS NAS, install it from the App Center instead: the `.fpk` package ships with every stable GitHub Release, and the agents page's **fnOS** tab carries the two values its install wizard asks for ([devops/fnos-app.md](devops/fnos-app.md)).
+
 See [`backend/crates/agent/README.md`](backend/crates/agent/README.md) for the full guide (config file, env vars, CLI args, self-signed TLS via `tls.ca_cert`).
 
 ## Project structure
@@ -175,6 +177,7 @@ backend/
 frontend/       Next.js 16 app (static export)
 e2e/            Playwright (chromium; separate workspace)
 docker/         multi-arch Dockerfiles + build.py + compose
+fnos/           fnOS App Center package for the agent (.fpk) + build script
 devops/         dev.py + dev-compose.yml (postgres + mailpit) + ansible/
 specs/          design specs (indexed by specs/README.md)
 .github/        CI workflows (lint / test / build / nightly e2e)

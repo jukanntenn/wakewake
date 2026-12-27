@@ -66,6 +66,7 @@ git tag v0.1.3-rc.1 && git push origin v0.1.3-rc.1   # → 0.1.3-rc.1（无 late
 - 本地多平台只能走 buildx（`--all-platforms` 或重复 `--platform`，跨架构需 QEMU binfmt）；CI 多平台走原生镜像（ubuntu-latest + ubuntu-24.04-arm，无 QEMU）。
 - push 模式不写 registry 缓存（本地 buildkit 缓存已够；registry cache 只对跨机构建有增益，本项目无此场景，徒占 registry 磁盘）。
 - `GIT_SHA` 构建参数烙进镜像 → `/api/v1/version` 暴露 `git_sha`（部署校验用）。
+- agent 的 fnOS 包由 `fnos/build-fpk.sh` 构建，`release.yml` 用 `FNOS_DEVELOPER_*` 密钥签名；构建、真机测试与商店提交见 [fnos-app.zh.md](fnos-app.zh.md)。
 
 ## 提升流程
 

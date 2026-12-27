@@ -66,6 +66,7 @@ git tag v0.1.3-rc.1 && git push origin v0.1.3-rc.1   # → 0.1.3-rc.1（无 late
 - Local multi-platform goes only through buildx (`--all-platforms` or repeated `--platform`; cross-arch needs QEMU binfmt); CI multi-platform uses native runners (ubuntu-latest + ubuntu-24.04-arm, no QEMU).
 - Push mode writes no registry cache (local buildkit cache suffices; registry cache only pays off across orgs, which this project does not do — it would just waste registry disk).
 - The `GIT_SHA` build arg is baked into the image → `/api/v1/version` exposes `git_sha` (for deploy verification).
+- The agent's fnOS package is built by `fnos/build-fpk.sh` and signed in `release.yml` from the `FNOS_DEVELOPER_*` secrets; build, device test, and store submission: [fnos-app.md](fnos-app.md).
 
 ## Promotion flow
 

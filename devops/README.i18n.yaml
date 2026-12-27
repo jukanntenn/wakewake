@@ -3,5 +3,5 @@
 # languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   hdsh pairing record devops/README.md
-README.md: 311b9c5a26792d229f10b9dcc4eedbe232cebc93
-README.zh.md: c36e0f2d32e0421798eca9aa0ecada9986b46fc3
+README.md: b93c9c83b91a71d99823cf8a1041ab3698b78fd5
+README.zh.md: f449eafc5ed7a6e21e6dfb9d0331aed2d3b1d802
