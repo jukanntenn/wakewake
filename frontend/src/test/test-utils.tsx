@@ -47,6 +47,13 @@ const enMessages = {
       composeTitle: 'Docker Compose',
       composeRecommended: 'Recommended',
       runTitle: 'One-liner',
+      tabFnos: 'fnOS',
+      fnosStep1: 'Download the .fpk package below and install it in the fnOS App Center.',
+      fnosDownload: 'GitHub Releases',
+      fnosStep2: "In the app's install wizard, paste the two values from this tab.",
+      fnosStep3: 'Start the app — this page turns green as soon as the agent connects.',
+      fnosServerUrl: 'Server URL',
+      fnosPairingCode: 'Pairing code',
     },
     online: { title: 'Agent connected', desc: 'The agent is running.', cta: 'Go to devices' },
     offline: {

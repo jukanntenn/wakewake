@@ -225,7 +225,14 @@
       "tabDocker": "Docker",
       "composeTitle": "Docker Compose",
       "composeRecommended": "推荐",
-      "runTitle": "一键启动"
+      "runTitle": "一键启动",
+      "tabFnos": "fnOS",
+      "fnosStep1": "在下方 GitHub Releases 下载 .fpk 安装包，在飞牛「应用中心 → 手动安装」中安装；上架后也可直接搜索 WakeWake Agent。",
+      "fnosDownload": "GitHub Releases",
+      "fnosStep2": "在应用的安装向导中粘贴本标签页的两个值。",
+      "fnosStep3": "启动应用，Agent 连接成功后本页会自动变为已连接。",
+      "fnosServerUrl": "服务器地址",
+      "fnosPairingCode": "配对码"
     },
     "online": {
       "title": "Agent 已连接",
