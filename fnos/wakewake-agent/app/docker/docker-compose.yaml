@@ -1,0 +1,16 @@
+services:
+  wakewake-agent:
+    # 版本由 fnos/build-fpk.sh 渲染：包版本 == agent 镜像 tag（docker-publish.yml 同 tag 发布）。
+    image: jukanntenn/wakewake-agent:@WAKEMAKE_VERSION@
+    container_name: wakewake-agent
+    # 硬前提：魔术包是受限广播（RFC 919），bridge 网络下出不了容器——必须 host 网络。
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      WAKEWAKE_HOME: /data
+    # server_url / pairing_code 来自安装向导（wizard/install），由 cmd/common 的 write_agent_env 渲染；
+    # 走 env_file 而不是在 compose 里引用 ${wizard_*}：向导变量对生命周期脚本是文档保证的注入路径。
+    env_file:
+      - ${TRIM_PKGVAR}/agent.env
+    volumes:
+      - ${TRIM_PKGVAR}/data:/data

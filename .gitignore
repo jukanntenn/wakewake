@@ -102,3 +102,6 @@ tests/load/pairing_codes.txt
 tests/load/results/
 tests/load/metrics-samples.csv
 tests/load/node_modules/
+
+# fnOS 应用包构建产物（fnos/build-fpk.sh）
+fnos/dist/

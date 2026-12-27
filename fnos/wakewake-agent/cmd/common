@@ -1,0 +1,34 @@
+#!/bin/bash
+# wakewake-agent 生命周期脚本共用函数。
+# 向导字段（wizard/install、wizard/config）以同名环境变量注入：wizard_server_url / wizard_pairing_code。
+
+ENV_FILE="${TRIM_PKGVAR}/agent.env"
+DATA_DIR="${TRIM_PKGVAR}/data"
+CONTAINER="wakewake-agent"
+
+# 用户可见的失败原因（developer.fnnas.com/docs/faq：写 TRIM_TEMP_LOGFILE 后非零退出）。
+fail() {
+    echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+}
+
+# 把向导值渲染成 compose 的 env_file（0600，含配对码）。
+# 值为空时保留已有文件：upgrade/config 回调可能在没有向导输入的情况下被调用，
+# 绝不把已配对的配置覆盖成空值。首个值缺失则交给 cmd/main start 报错。
+write_agent_env() {
+    local url="${wizard_server_url:-}"
+    local code="${wizard_pairing_code:-}"
+    if [ -z "${url}" ] || [ -z "${code}" ]; then
+        return 0
+    fi
+    mkdir -p "${DATA_DIR}"
+    umask 077
+    {
+        echo "WAKEWAKE_SERVER_URL=${url}"
+        echo "WAKEWAKE_PAIRING_CODE=${code}"
+    } > "${ENV_FILE}"
+}
+
+is_running() {
+    [ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER}" 2>/dev/null)" = "true" ]
+}
